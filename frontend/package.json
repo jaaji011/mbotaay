@@ -9,7 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "bootstrap": "^5.3.3",
+    "bootstrap": "^5.3.9",
     "bootstrap-icons": "^1.11.3",
     "papaparse": "^5.4.1",
     "qrcode": "^1.5.4",
