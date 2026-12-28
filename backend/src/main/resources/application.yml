@@ -1,0 +1,124 @@
+server:
+  port: 8081
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: mbotaay
+  datasource:
+    # Rôle applicatif : soumis à la Row Level Security. NE JAMAIS utiliser le propriétaire ici.
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_HOST_PORT:5433}/${POSTGRES_DB:mbotaay}}
+    username: ${DB_APP_USER}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    # Les migrations s'exécutent avec le propriétaire du schéma.
+    url: ${DB_URL:jdbc:postgresql://localhost:${DB_HOST_PORT:5433}/${POSTGRES_DB:mbotaay}}
+    user: ${DB_OWNER_USER}
+    password: ${DB_OWNER_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none   # le schéma est géré uniquement par Flyway (jamais par Hibernate)
+    properties:
+      hibernate:
+        jdbc.time_zone: UTC
+  mail:
+    # Utilisé seulement si app.mail.enabled=true (MAIL_ENABLED=true). Sinon aucun e-mail n'est envoyé.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: ${MAIL_SMTP_AUTH:true}
+      mail.smtp.starttls.enable: ${MAIL_STARTTLS:true}
+  jackson:
+    default-property-inclusion: non_null
+
+app:
+  reports:
+    schedule-cron: ${REPORTS_SCHEDULE_CRON:0 */15 * * * *}
+  jwt:
+    secret: ${JWT_SECRET:}
+    ttl-minutes: ${JWT_TTL_MINUTES:30}
+    refresh-ttl-days: ${JWT_REFRESH_TTL_DAYS:30}
+  security:
+    secure-cookies: ${SECURE_COOKIES:false}
+  wave:
+    enabled: ${WAVE_ENABLED:false}
+    api-key: ${WAVE_API_KEY:}
+    webhook-secret: ${WAVE_WEBHOOK_SECRET:}
+  # URL publique de l'application (liens des e-mails d'invitation et de réinitialisation)
+  public-url: ${APP_PUBLIC_URL:http://localhost:8080}
+  require-public-url: ${REQUIRE_PUBLIC_URL:false}
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    from: ${MAIL_FROM:no-reply@mbotaay.sn}
+  invitation-ttl-hours: ${INVITATION_TTL_HOURS:72}
+  reset-ttl-minutes: ${RESET_TTL_MINUTES:60}
+  registration:
+    code-secret: ${REGISTRATION_CODE_SECRET:${JWT_SECRET:}}
+  # Limitation distribuée des tentatives : PostgreSQL par défaut, mémoire seulement pour le développement mono-instance.
+  rate-limit:
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    # vrai UNIQUEMENT derrière notre nginx (qui écrase X-Forwarded-For) ; faux en accès direct
+    # database = compteurs partagés par toutes les instances (défaut) ; memory = une seule instance
+    store: ${RATE_LIMIT_STORE:database}
+    trust-proxy: ${TRUST_PROXY:false}
+    login-ip-max: ${RATE_LOGIN_IP_MAX:30}            # échecs de connexion par IP / 15 min
+    login-account-max: ${RATE_LOGIN_ACCOUNT_MAX:5}   # échecs par couple IP + e-mail / 15 min
+    forgot-max: ${RATE_FORGOT_MAX:5}                 # demandes « mot de passe oublié » par IP / heure
+    reset-max: ${RATE_RESET_MAX:20}                  # tentatives de lien de réinitialisation par IP / heure
+    register-max: ${RATE_REGISTER_MAX:10}            # inscriptions par IP / heure
+    twofactor-max: ${RATE_2FA_MAX:5}                 # codes de connexion administrateur faux par compte / 15 min
+  penalties:
+    # Tâche planifiée (heure de Dakar). « - » la désactive ; le calcul peut toujours être lancé à la main depuis l'écran Pénalités.
+    cron: ${PENALTIES_CRON:0 0 2 * * *}
+  reminders:
+    # Rappels in-app des échéances (3 jours avant et à la première détection de retard), heure de Dakar.
+    cron: ${INSTALLMENT_REMINDERS_CRON:0 0 8 * * *}
+  billing:
+    # Expiration des abonnements et factures de renouvellement, heure de Dakar.
+    lifecycle-cron: ${SUBSCRIPTION_LIFECYCLE_CRON:0 */15 * * * *}
+  notifications:
+    # File d'envoi externe (désactivable avec « - ») et configuration Twilio facultative.
+    outbox-cron: ${NOTIFICATION_OUTBOX_CRON:0 * * * * *}
+    default-country-code: ${NOTIFICATION_DEFAULT_COUNTRY_CODE:221}
+    web-push:
+      public-key: ${WEB_PUSH_PUBLIC_KEY:}
+      private-key: ${WEB_PUSH_PRIVATE_KEY:}
+      storage-key: ${WEB_PUSH_STORAGE_KEY:}
+      subject: ${WEB_PUSH_SUBJECT:mailto:no-reply@mbotaay.sn}
+    twilio:
+      sms-enabled: ${TWILIO_SMS_ENABLED:false}
+      whatsapp-enabled: ${TWILIO_WHATSAPP_ENABLED:false}
+      account-sid: ${TWILIO_ACCOUNT_SID:}
+      auth-token: ${TWILIO_AUTH_TOKEN:}
+      sms-from: ${TWILIO_SMS_FROM:}
+      whatsapp-from: ${TWILIO_WHATSAPP_FROM:}
+      whatsapp-content-sid: ${TWILIO_WHATSAPP_CONTENT_SID:}
+  platform-admin:
+    email: ${PLATFORM_ADMIN_EMAIL:}
+    phone: ${PLATFORM_ADMIN_PHONE:}
+    password: ${PLATFORM_ADMIN_PASSWORD:}
+
+springdoc:
+  api-docs:
+    path: /api/v3/api-docs
+  swagger-ui:
+    path: /api/swagger-ui.html
+    enabled: ${SWAGGER_ENABLED:true}   # mettre false en production publique
+
+management:
+  health:
+    mail:
+      enabled: ${MAIL_ENABLED:false}
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true

@@ -1,0 +1,15 @@
+node_modules/
+dist/
+target/
+.env
+.env.example
+backups/
+*.log
+.idea/
+.vscode/
+docs/
+AUDIT_COMPLET.md
+AUDIT_SECURITE.md
+DEPLOIEMENT_PUBLIC.md
+RAPPORT_VALIDATION.md
+

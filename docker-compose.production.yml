@@ -1,0 +1,27 @@
+services:
+  migrate:
+    build: ./backend
+    restart: "no"
+    command: ["--migrate-only"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/${POSTGRES_DB}
+      DB_OWNER_USER: ${DB_OWNER_USER}
+      DB_OWNER_PASSWORD: ${DB_OWNER_PASSWORD}
+  backend:
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:?Renseignez l’adresse HTTPS publique de Mbotaay}
+      REQUIRE_PUBLIC_URL: "true"
+      SECURE_COOKIES: "true"
+      SWAGGER_ENABLED: "false"
+      API_DOCS_ENABLED: "false"
+      SPRING_FLYWAY_ENABLED: "false"
+      DB_OWNER_USER: ""
+      DB_OWNER_PASSWORD: ""
